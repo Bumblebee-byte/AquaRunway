@@ -1,69 +1,319 @@
-const $=s=>document.querySelector(s),num=n=>n.toLocaleString('en-IN'),rs=n=>'₹'+num(n)
-const p={stock:72000,capacity:100000,use:18000,supply:12000,reserve:12000,size:6000,price:900,growth:0,outage:0}
-let days=30,result
-const fields={stock:'Water now (L)',capacity:'Tank capacity (L)',use:'Daily use (L)',supply:'Daily inflow (L)',reserve:'Target reserve (L)',size:'Tanker load (L)',price:'Price per trip (₹)'}
-const scenario={growth:'Demand change (%)',outage:'Days without inflow'}
-function inputs(target,labels){
- $(target).innerHTML=Object.entries(labels).map(([k,v])=>`<label>${v}<input type="number" required min="${k==='growth'?-90:['capacity','size','use'].includes(k)?1:0}" max="${k==='growth'?200:k==='outage'?90:k==='price'?100000:100000000}" id="${k}" value="${p[k]}"></label>`).join('')
+const $ = (s) => document.querySelector(s),
+  num = (n) => n.toLocaleString("en-IN"),
+  rs = (n) => "₹" + num(n);
+const p = {
+  stock: 72000,
+  capacity: 100000,
+  use: 18000,
+  supply: 12000,
+  reserve: 12000,
+  size: 6000,
+  price: 900,
+  growth: 0,
+  outage: 0,
+};
+let days = 30,
+  result;
+const fields = {
+  stock: "Water now (L)",
+  capacity: "Tank capacity (L)",
+  use: "Daily use (L)",
+  supply: "Daily inflow (L)",
+  reserve: "Target reserve (L)",
+  size: "Tanker load (L)",
+  price: "Price per trip (₹)",
+};
+const scenario = { growth: "Demand change (%)", outage: "Days without inflow" };
+function inputs(target, labels) {
+  $(target).innerHTML = Object.entries(labels)
+    .map(
+      ([k, v]) =>
+        `<label>${v}<input type="number" required min="${k === "growth" ? -90 : ["capacity", "size", "use"].includes(k) ? 1 : 0}" max="${k === "growth" ? 200 : k === "outage" ? 90 : k === "price" ? 100000 : 100000000}" id="${k}" value="${p[k]}"></label>`,
+    )
+    .join("");
 }
-inputs('#scenario',scenario)
-let start=new Date();start.setHours(12,0,0,0)
-const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")
-const date=(i,full=false)=>{let d=new Date(start);d.setDate(d.getDate()+i-1);return full?iso(d):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
-function chart(){
- const w=Math.max(260,$('#chart').clientWidth),h=170,x=i=>48+(w-72)*i/days,y=v=>12+h*(1-v/p.capacity)
- const line=(key,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'" points="'+[p.stock,...result.rows.map(r=>r[key])].map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'
- $('#chart').innerHTML=`<svg viewBox="0 0 ${w} 214" width="100%" role="img" aria-label="Projected closing stock in litres"><g font-size="11" fill="#636870">${[0,.5,1].map(f=>`<text y="${y(f*p.capacity)+4}">${Intl.NumberFormat('en',{notation:'compact'}).format(f*p.capacity)} L</text><path stroke="#e6e9ec" d="M48 ${y(f*p.capacity)}H${w-24}"/>`).join('')}${[0,Math.ceil(days/2),days].map(i=>`<text text-anchor="middle" x="${x(i)}" y="207">${i?date(i):'Start'}</text>`).join('')}</g>${line('level','#0071e3','none')}${line('base','#79818c','5 5')}</svg>`
+inputs("#scenario", scenario);
+let start = new Date();
+start.setHours(12, 0, 0, 0);
+const iso = (d) =>
+  [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+const date = (i, full = false) => {
+  let d = new Date(start);
+  d.setDate(d.getDate() + i - 1);
+  return full
+    ? iso(d)
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+function chart() {
+  const w = Math.max(260, $("#chart").clientWidth),
+    h = 170,
+    x = (i) => 48 + ((w - 72) * i) / days,
+    y = (v) => 12 + h * (1 - v / p.capacity);
+  const line = (key, color, dash) =>
+    '<polyline fill="none" stroke="' +
+    color +
+    '" stroke-width="2.5" stroke-dasharray="' +
+    dash +
+    '" points="' +
+    [p.stock, ...result.rows.map((r) => r[key])]
+      .map((v, i) => x(i) + "," + y(v))
+      .join(" ") +
+    '"/>';
+  $("#chart").innerHTML =
+    `<svg viewBox="0 0 ${w} 214" width="100%" role="img" aria-label="Projected closing stock in litres"><g font-size="11" fill="#636870">${[0, 0.5, 1].map((f) => `<text y="${y(f * p.capacity) + 4}">${Intl.NumberFormat("en", { notation: "compact" }).format(f * p.capacity)} L</text><path stroke="#e6e9ec" d="M48 ${y(f * p.capacity)}H${w - 24}"/>`).join("")}${[0, Math.ceil(days / 2), days].map((i) => `<text text-anchor="middle" x="${x(i)}" y="207">${i ? date(i) : "Start"}</text>`).join("")}</g>${line("level", "#0071e3", "none")}${line("base", "#79818c", "5 5")}</svg>`;
 }
-Object.assign(p,{altSize:10000,altPrice:1400})
-inputs('#quote',{altSize:'Other load (L)',altPrice:'Other price (₹)'})
-function compare(){
- const size=+$('#altSize').value,price=+$('#altPrice').value
- const out=$('#difference')
- if(!Number.isInteger(size)||size<1||size>p.capacity||!$('#altPrice').validity.valid||price>100000){out.textContent='Check the price and load. Each load must fit in the tank.';return}
- const alt=forecast({...p,size,price},days)
- const risk=r=>r.rows.some(day=>day.gap||day.level<p.reserve)
- const delta=alt.cost-result.cost
- out.textContent=alt.total+' trips · '+rs(alt.cost)+' for '+days+' days. '+(risk(alt)?'Other quote cannot meet demand or reserve.':risk(result)?'Only the other quote meets the target.':delta===0?'Same total cost.':rs(Math.abs(delta))+(delta<0?' less':' more')+' than the current plan.')
+Object.assign(p, { altSize: 10000, altPrice: 1400 });
+inputs("#quote", { altSize: "Other load (L)", altPrice: "Other price (₹)" });
+function compare() {
+  const size = +$("#altSize").value,
+    price = +$("#altPrice").value;
+  const out = $("#difference");
+  if (
+    !Number.isInteger(size) ||
+    size < 1 ||
+    size > p.capacity ||
+    !$("#altPrice").validity.valid ||
+    price > 100000
+  ) {
+    out.textContent =
+      "Check the price and load. Each load must fit in the tank.";
+    return;
+  }
+  const alt = forecast({ ...p, size, price }, days);
+  const risk = (r) => r.rows.some((day) => day.gap || day.level < p.reserve);
+  const delta = alt.cost - result.cost;
+  out.textContent =
+    alt.total +
+    " trips · " +
+    rs(alt.cost) +
+    " for " +
+    days +
+    " days. " +
+    (risk(alt)
+      ? "Other quote cannot meet demand or reserve."
+      : risk(result)
+        ? "Only the other quote meets the target."
+        : delta === 0
+          ? "Same total cost."
+          : rs(Math.abs(delta)) +
+            (delta < 0 ? " less" : " more") +
+            " than the current plan.");
 }
-$('#quote').oninput=compare
-function draw(){
- result=forecast(p,days);compare()
- const {rows,total,cost,empty,demand,short}=result,first=rows.find(r=>r.trips),pct=Math.round(p.stock/p.capacity*100)
- $('#gauge').innerHTML=`<svg viewBox="0 0 200 200" role="img" aria-label="${pct}% full"><circle cx="100" cy="100" r="92" stroke="#e8f2ff" stroke-width="13" fill="#f6faff"/><circle cx="100" cy="100" r="92" stroke="#0071e3" stroke-width="13" fill="none" pathLength="100" stroke-dasharray="${pct} 100" stroke-linecap="round" transform="rotate(-90 100 100)"/><text x="100" y="101" text-anchor="middle" font-weight="600" font-size="43">${pct}%</text><text x="100" y="127" text-anchor="middle" fill="#4c6174" font-size="15">${num(p.stock)} L left</text></svg>`
- $('#run').textContent=empty===null?'Over '+days+' days':empty===0?'Empty now':'Empty by '+date(empty)
- const low=rows.filter(r=>r.level<p.reserve||r.gap)
- $('#warning').textContent=low.length?'Plan needs attention · '+low.length+' days below reserve or short of water, starting '+date(low[0].day)+'. Full loads may not fit. Try a smaller load or reduce demand.':''
- $('#action').textContent=short?'Shortfall of '+num(short)+' L even with deliveries. Review storage and demand.':first?'Arrange '+num(first.trips)+' tanker '+(first.trips===1?'trip':'trips')+' for '+date(first.day)+' to protect your reserve.':low.length?'The target reserve cannot be maintained with this load size.':'No tanker trips needed in this period.'
- $('#metrics').innerHTML=[['Water needed',num(days*demand)+' L'],['Tanker trips',num(total)],['Estimated cost',rs(cost)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
- chart()
- $('#note').textContent='Full loads of '+num(p.size)+' L at '+rs(p.price)+' each. '+days+' days from '+date(1,true)+'.'
- $('tbody').innerHTML=rows.map(r=>'<tr><td>'+date(r.day)+'</td><td>'+r.trips+'</td><td>'+num(r.level)+' L</td><td>'+(r.gap?num(r.gap)+' L short':r.level<p.reserve?'Low reserve':'—')+'</td><td>'+rs(r.trips*p.price)+'</td></tr>').join('')
- $('#method').textContent='Daily estimate for '+days+' days from '+date(1,true)+'. Starting with '+num(p.stock)+' L of '+num(p.capacity)+' L. Daily inflow of '+num(p.supply)+' L after '+p.outage+' outage days, then full tanker loads that fit, then daily demand of '+num(demand)+' L ('+p.growth+'% adjustment). Target closing reserve is '+num(p.reserve)+' L. Assumes same-day availability. No orders are placed.'
+$("#quote").oninput = compare;
+function filterRows() {
+  const rows = [...document.querySelectorAll("tbody tr")];
+  rows.forEach((tr, i) => {
+    const r = result.rows[i];
+    tr.hidden =
+      $("#only").checked && !r.trips && !r.gap && r.level >= p.reserve;
+  });
+  if (rows.every((tr) => tr.hidden))
+    $("#note").textContent += " No deliveries or risks in this period.";
 }
-$('#period').onclick=e=>{if(e.target.tagName==='BUTTON'){days=parseInt(e.target.textContent);for(const b of $('#period').children)b.setAttribute('aria-pressed',b===e.target);draw()}}
-$('#scenario').oninput=()=>{for(const k in scenario)if(!$('#'+k).validity.valid){$('#warning').textContent='Scenario incomplete. Showing last valid forecast.';return}for(const k in scenario)p[k]=Number($('#'+k).value);draw()}
-$('#reset').onclick=()=>{p.growth=p.outage=0;inputs('#scenario',scenario);draw()}
-$('#edit').onclick=()=>{inputs('#fields',fields);$('#start').value=iso(start);$('#site').value=$('#label').textContent;$('#message').textContent='';$('#file').value='';$('dialog').showModal()}
-$('#close').onclick=()=>$('dialog').close()
-$('form').onsubmit=e=>{
- e.preventDefault()
- if(!$('#site').value.trim())return alert('Enter the site name.')
- for(const k of ['stock','reserve','size'])if(+$('#'+k).value>+$('#capacity').value)return alert(fields[k]+' exceeds capacity.')
- start=new Date($('#start').value+'T12:00:00')
- for(const k in fields)p[k]=+$('#'+k).value
- $('#label').textContent=$('#site').value
- $('dialog').close();draw()
+$("#only").onchange = draw;
+function draw() {
+  result = forecast(p, days);
+  compare();
+  const { rows, total, cost, empty, demand, short } = result,
+    first = rows.find((r) => r.trips),
+    pct = Math.round((p.stock / p.capacity) * 100);
+  $("#active").textContent =
+    p.growth || p.outage
+      ? "Scenario active · " +
+        p.growth +
+        "% demand change · " +
+        p.outage +
+        " days without inflow"
+      : "";
+  $("#gauge").innerHTML =
+    `<svg viewBox="0 0 200 200" role="img" aria-label="${pct}% full"><circle cx="100" cy="100" r="92" stroke="#e8f2ff" stroke-width="13" fill="#f6faff"/><circle cx="100" cy="100" r="92" stroke="#0071e3" stroke-width="13" fill="none" pathLength="100" stroke-dasharray="${pct} 100" stroke-linecap="${pct ? "round" : "butt"}" transform="rotate(-90 100 100)"/><text x="100" y="101" text-anchor="middle" font-weight="600" font-size="43">${pct}%</text><text x="100" y="127" text-anchor="middle" fill="#4c6174" font-size="15">${num(p.stock)} L left</text></svg>`;
+  $("#run").textContent =
+    empty === null
+      ? "Over " + days + " days"
+      : empty === 0
+        ? "Empty now"
+        : "Empty by " + date(empty);
+  const low = rows.filter((r) => r.level < p.reserve || r.gap);
+  $("#warning").textContent = low.length
+    ? "Plan needs attention · " +
+      low.length +
+      " days below reserve or short of water, starting " +
+      date(low[0].day) +
+      ". Full loads may not fit. Try a smaller load or reduce demand."
+    : "";
+  $("#action").textContent = short
+    ? "Shortfall of " +
+      num(short) +
+      " L even with deliveries. Review storage and demand."
+    : low.length
+      ? "Reserve at risk from " +
+        date(low[0].day) +
+        ". Check the delivery plan."
+      : first
+        ? "Arrange " +
+          num(first.trips) +
+          " tanker " +
+          (first.trips === 1 ? "trip" : "trips") +
+          " for " +
+          date(first.day) +
+          " to protect your reserve."
+        : "No tanker trips needed in this period.";
+  $("#metrics").innerHTML = [
+    ["Water needed", num(days * demand) + " L"],
+    ["Tanker trips", num(total)],
+    ["Estimated cost", rs(cost)],
+  ]
+    .map(
+      ([k, v]) =>
+        "<div><small>" + k + "</small><strong>" + v + "</strong></div>",
+    )
+    .join("");
+  chart();
+  $("#note").textContent =
+    "Full loads of " +
+    num(p.size) +
+    " L at " +
+    rs(p.price) +
+    " each. " +
+    days +
+    " days from " +
+    date(1, true) +
+    ".";
+  $("tbody").innerHTML = rows
+    .map(
+      (r) =>
+        "<tr><td>" +
+        date(r.day) +
+        "</td><td>" +
+        r.trips +
+        "</td><td>" +
+        num(r.level) +
+        " L</td><td>" +
+        (r.gap
+          ? num(r.gap) + " L short"
+          : r.level < p.reserve
+            ? "Low reserve"
+            : "—") +
+        "</td><td>" +
+        rs(r.trips * p.price) +
+        "</td></tr>",
+    )
+    .join("");
+  filterRows();
+  $("#method").textContent =
+    "Daily estimate for " +
+    days +
+    " days from " +
+    date(1, true) +
+    ". Starting with " +
+    num(p.stock) +
+    " L of " +
+    num(p.capacity) +
+    " L. Daily inflow of " +
+    num(p.supply) +
+    " L after " +
+    p.outage +
+    " outage days, then full tanker loads that fit, then daily demand of " +
+    num(demand) +
+    " L (" +
+    p.growth +
+    "% adjustment). Target closing reserve is " +
+    num(p.reserve) +
+    " L. Assumes same-day availability. No orders are placed.";
 }
-$('#print').onclick=()=>window.print()
-let wasOpen
-window.onbeforeprint=()=>{wasOpen=$('#about').open;$('#about').open=true;chart()}
-window.onafterprint=()=>{$('#about').open=wasOpen;chart()}
-$('#schedule').onclick=()=>$('#plan').scrollIntoView()
-$('#export').onclick=()=>{
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['Date,Inflow L,Demand L,Trips,Cost INR,Stock L,Unmet L,Stock without deliveries L\n'+result.rows.map(r=>[date(r.day,true),r.supply,result.demand,r.trips,r.trips*p.price,r.level,r.gap,r.base].join(',')).join('\n')],{type:'text/csv'}))
- a.download='water-plan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
-}
-window.onresize=chart
-draw()
+$("#period").onclick = (e) => {
+  if (e.target.tagName === "BUTTON") {
+    days = parseInt(e.target.textContent);
+    for (const b of $("#period").children)
+      b.setAttribute("aria-pressed", b === e.target);
+    draw();
+  }
+};
+$("#scenario").oninput = () => {
+  for (const k in scenario)
+    if (!$("#" + k).validity.valid) {
+      $("#invalid").textContent =
+        "Enter a demand change from −90 to 200% and an outage of 0–90 days. Showing last valid forecast.";
+      return;
+    }
+  $("#invalid").textContent = "";
+  for (const k in scenario) p[k] = Number($("#" + k).value);
+  draw();
+};
+$("#reset").onclick = () => {
+  $("#invalid").textContent = "";
+  p.growth = p.outage = 0;
+  inputs("#scenario", scenario);
+  draw();
+};
+$("#edit").onclick = () => {
+  inputs("#fields", fields);
+  $("#start").value = iso(start);
+  $("#site").value = $("#label").textContent;
+  $("#message").textContent = "";
+  $("#file").value = "";
+  $("dialog").showModal();
+};
+$("#close").onclick = () => $("dialog").close();
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  if (!$("#site").value.trim()) return alert("Enter the site name.");
+  for (const k of ["stock", "reserve", "size"])
+    if (+$("#" + k).value > +$("#capacity").value)
+      return alert(fields[k] + " exceeds capacity.");
+  start = new Date($("#start").value + "T12:00:00");
+  for (const k in fields) p[k] = +$("#" + k).value;
+  $("#label").textContent = $("#site").value;
+  $("dialog").close();
+  draw();
+};
+$("#print").onclick = () => window.print();
+let wasOpen, filtered;
+window.onbeforeprint = () => {
+  filtered = $("#only").checked;
+  $("#only").checked = false;
+  draw();
+  wasOpen = $("#about").open;
+  $("#about").open = true;
+  chart();
+};
+window.onafterprint = () => {
+  $("#about").open = wasOpen;
+  $("#only").checked = filtered;
+  draw();
+};
+$("#schedule").onclick = () => $("#plan").scrollIntoView();
+$("#export").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        "Date,Inflow L,Demand L,Trips,Cost INR,Stock L,Unmet L,Stock without deliveries L\n" +
+          result.rows
+            .map((r) =>
+              [
+                date(r.day, true),
+                r.supply,
+                result.demand,
+                r.trips,
+                r.trips * p.price,
+                r.level,
+                r.gap,
+                r.base,
+              ].join(","),
+            )
+            .join("\n"),
+      ],
+      { type: "text/csv" },
+    ),
+  );
+  a.download = "water-plan.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+window.onresize = chart;
+draw();
