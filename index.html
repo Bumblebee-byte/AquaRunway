@@ -7,14 +7,14 @@
 <div class="line"><div><small id="label">Sample · Bengaluru Heights</small><h1>Water outlook</h1></div><button class="primary" id="edit">Edit inputs</button></div>
 <section class="hero"><div id="gauge"></div><div><small>Without tanker deliveries</small><h2 id="run"></h2><p id="action"></p><button class="link" id="schedule">View delivery plan →</button></div></section>
 <div class="line"><h2>Forecast</h2><div id="period"><button>7 days</button><button aria-pressed="true">30 days</button><button>90 days</button></div></div>
-<section><div id="metrics"></div><div id="chart"></div><div class="legend"><span>With deliveries</span><span>Without deliveries</span></div></section>
+<section><div id="warning" role="status"></div><div id="metrics"></div><div id="chart"></div><div class="legend"><span>With deliveries</span><span>Without deliveries</span></div></section>
 <details><summary>Test a scenario</summary><div id="scenario" class="fields"></div><button id="reset">Reset scenario</button></details>
-<div class="line" id="plan"><h2>Delivery plan</h2><button class="link" id="export">Download CSV ↓</button></div>
-<section><p id="note"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Trips</th><th>Closing stock</th><th>Cost</th></tr></thead><tbody></tbody></table></div></section>
-<details open><summary>How we estimate</summary><p id="method"></p></details>
+<details id="compare"><summary>Compare a supplier quote</summary><div class="fields" id="quote"></div><p id="difference"></p></details><div class="line" id="plan"><h2>Delivery plan</h2><button class="link" id="export">Download CSV ↓</button></div>
+<section><p id="note"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Trips</th><th>Closing stock</th><th>Risk</th><th>Cost</th></tr></thead><tbody></tbody></table></div></section>
+<details open id="about"><summary>How we estimate</summary><p id="method"></p></details>
 <footer>AquaRunway · Estimates only. Changes stay in this tab until refresh.</footer></main>
 <dialog><form><div class="line"><h2>Plan your water</h2><button type="button" id="close" aria-label="Close">✕</button></div>
-<label>Site name<input id="site" required maxlength="60"></label><div id="fields" class="fields"></div>
+<label>Plan starts<input type="date" required id="start"></label><label>Site name<input id="site" required maxlength="60"></label><div id="fields" class="fields"></div>
 <details><summary>Import daily usage</summary><p>CSV or Excel (.xlsx), first sheet. Use two columns with headers Date and Litres. Dates in YYYY-MM-DD.</p><a href="example.csv" download>Example CSV</a><input type="file" id="file" accept=".csv,.xlsx"><p id="message" role="status"></p></details>
 <button class="primary">Update forecast</button></form></dialog>
 <script src="fflate.js"></script><script src="model.js"></script><script src="app.js"></script><script src="import.js"></script></html>
