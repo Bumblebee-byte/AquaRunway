@@ -9,9 +9,10 @@ const p = {
   reserve: 12000,
   size: 6000,
   price: 900,
-  growth: 0,
+  lead:0,limit:10,fee:0,growth: 0,
   outage: 0,
 };
+let historyRows=[],draftRows=[];
 let days = 30,
   result;
 const fields = {
@@ -21,14 +22,14 @@ const fields = {
   supply: "Daily inflow (L)",
   reserve: "Target reserve (L)",
   size: "Tanker load (L)",
-  price: "Price per trip (₹)",
+  price: "Price per trip (₹)",limit:"Max trips per day",lead:"Booking notice (days)",fee:"Fee per delivery day (₹)",
 };
 const scenario = { growth: "Demand change (%)", outage: "Days without inflow" };
 function inputs(target, labels) {
   $(target).innerHTML = Object.entries(labels)
     .map(
       ([k, v]) =>
-        `<label>${v}<input type="number" required min="${k === "growth" ? -90 : ["capacity", "size", "use"].includes(k) ? 1 : 0}" max="${k === "growth" ? 200 : k === "outage" ? 90 : k === "price" ? 100000 : 100000000}" id="${k}" value="${p[k]}"></label>`,
+        `<label>${v}<input type="number" required min="${k === "growth" ? -90 : ["capacity", "size", "use"].includes(k) ? 1 : 0}" max="${k==="limit"?50:k==="lead"?90:k==="fee"?100000:k === "growth" ? 200 : k === "outage" ? 90 : k === "price" ? 100000 : 100000000}" id="${k}" value="${p[k]}"></label>`,
     )
     .join("");
 }
@@ -87,7 +88,7 @@ function compare() {
   const risk = (r) => r.rows.some((day) => day.gap || day.level < p.reserve);
   const delta = alt.cost - result.cost;
   out.textContent =
-    alt.total +
+    (alt.approx?"Approximate · ":"")+alt.total +
     " trips · " +
     rs(alt.cost) +
     " for " +
@@ -116,7 +117,13 @@ function filterRows() {
 }
 $("#only").onchange = draw;
 function draw() {
-  result = forecast(p, days);
+const profile=demandProfile(historyRows,iso(start),days,p.use)
+ p.series=profile.series
+ result = forecast(p, days);
+ $("#accuracy").textContent=profile.reason
+ const totalUse=result.rows.reduce((sum,r)=>sum+r.use,0)
+ const due=result.rows.find(r=>r.orderDay)
+ $("#decision").textContent=(due?'Book by '+date(due.orderDay)+' for '+date(due.day)+'. ':'')+(result.approx?'Large search space. This schedule is approximate.':'')
   compare();
   const { rows, total, cost, empty, demand, short } = result,
     first = rows.find((r) => r.trips),
@@ -143,7 +150,7 @@ function draw() {
       low.length +
       " days below reserve or short of water, starting " +
       date(low[0].day) +
-      ". Full loads may not fit. Try a smaller load or reduce demand."
+      ". Check booking notice, trip limits and space for full loads."
     : "";
   $("#action").textContent = short
     ? "Shortfall of " +
@@ -163,7 +170,7 @@ function draw() {
           " to protect your reserve."
         : "No tanker trips needed in this period.";
   $("#metrics").innerHTML = [
-    ["Water needed", num(days * demand) + " L"],
+    ["Water needed", num(totalUse) + " L"],
     ["Tanker trips", num(total)],
     ["Estimated cost", rs(cost)],
   ]
@@ -178,7 +185,7 @@ function draw() {
     num(p.size) +
     " L at " +
     rs(p.price) +
-    " each. " +
+    " per trip plus "+rs(p.fee)+" per delivery day. " +
     days +
     " days from " +
     date(1, true) +
@@ -187,7 +194,7 @@ function draw() {
     .map(
       (r) =>
         "<tr><td>" +
-        date(r.day) +
+        date(r.day) + "</td><td>"+(r.orderDay?date(r.orderDay):"—")+"</td><td>"+num(r.use)+" L"+
         "</td><td>" +
         r.trips +
         "</td><td>" +
@@ -199,7 +206,7 @@ function draw() {
             ? "Low reserve"
             : "—") +
         "</td><td>" +
-        rs(r.trips * p.price) +
+        rs(r.dailyCost) +
         "</td></tr>",
     )
     .join("");
@@ -217,13 +224,12 @@ function draw() {
     num(p.supply) +
     " L after " +
     p.outage +
-    " outage days, then full tanker loads that fit, then daily demand of " +
-    num(demand) +
+    " outage days, then full loads and daily demand averaging " +num(Math.round(totalUse/days)) +
     " L (" +
     p.growth +
     "% adjustment). Target closing reserve is " +
     num(p.reserve) +
-    " L. Assumes same-day availability. No orders are placed.";
+    " L. Up to "+p.limit+" trips/day with "+p.lead+" days’ notice. We minimise unmet litres, then cumulative reserve deficits, then cost. No orders are placed.";
 }
 $("#period").onclick = (e) => {
   if (e.target.tagName === "BUTTON") {
@@ -251,7 +257,9 @@ $("#reset").onclick = () => {
   draw();
 };
 $("#edit").onclick = () => {
-  inputs("#fields", fields);
+  draftRows=historyRows;inputs("#fields", fields);
+ $("#use").oninput=()=>{draftRows=[];$("#source").textContent="Manual estimate selected."}
+ $("#source").textContent=draftRows.length?draftRows.length+" readings active. Edit daily use to switch to manual.":""
   $("#start").value = iso(start);
   $("#site").value = $("#label").textContent;
   $("#message").textContent = "";
@@ -265,7 +273,9 @@ $("form").onsubmit = (e) => {
   for (const k of ["stock", "reserve", "size"])
     if (+$("#" + k).value > +$("#capacity").value)
       return alert(fields[k] + " exceeds capacity.");
-  start = new Date($("#start").value + "T12:00:00");
+if(draftRows.length && !draftRows.some(r=>r.date<$("#start").value))return alert("Choose a start date after the earliest reading, or enter manual daily use.")
+ historyRows=draftRows;
+ start = new Date($("#start").value + "T12:00:00");
   for (const k in fields) p[k] = +$("#" + k).value;
   $("#label").textContent = $("#site").value;
   $("dialog").close();
@@ -292,18 +302,18 @@ $("#export").onclick = () => {
   a.href = URL.createObjectURL(
     new Blob(
       [
-        "Date,Inflow L,Demand L,Trips,Cost INR,Stock L,Unmet L,Stock without deliveries L\n" +
+        "Date,Inflow L,Demand L,Trips,Cost INR,Stock L,Unmet L,Stock without deliveries L,Book by,Reserve deficit L\n" +
           result.rows
             .map((r) =>
               [
                 date(r.day, true),
                 r.supply,
-                result.demand,
+                r.use,
                 r.trips,
-                r.trips * p.price,
+                r.dailyCost,
                 r.level,
                 r.gap,
-                r.base,
+                r.base,r.orderDay?date(r.orderDay,true):"",Math.max(0,p.reserve-r.level),
               ].join(","),
             )
             .join("\n"),

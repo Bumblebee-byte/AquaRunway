@@ -38,7 +38,7 @@
         <div>
           <small>Without tanker deliveries</small>
           <h2 id="run"></h2>
-          <p id="action"></p>
+          <p id="action"></p><small id="decision"></small>
           <button class="link" id="schedule">View delivery plan →</button>
         </div>
       </section>
@@ -82,7 +82,7 @@
           <table>
             <thead>
               <tr>
-                <th>Date</th>
+                <th>Delivery date</th><th>Book by</th><th>Demand</th>
                 <th>Trips</th>
                 <th>Closing stock</th>
                 <th>Risk</th>
@@ -95,7 +95,7 @@
       </section>
       <details open id="about">
         <summary>How we estimate</summary>
-        <p id="method"></p>
+        <p id="accuracy"></p><p id="method"></p>
       </details>
       <footer>
         AquaRunway · Estimates only. Changes stay in this tab until refresh.
@@ -115,14 +115,14 @@
             max="9998-12-31"
             id="start" /></label
         ><label>Site name<input id="site" required maxlength="60" /></label>
-        <div id="fields" class="fields"></div>
+        <p id="source"></p><div id="fields" class="fields"></div>
         <details>
           <summary>Import daily usage</summary>
           <p>
             CSV or Excel (.xlsx), first sheet. Use two columns with headers Date
-            and Litres. Dates in YYYY-MM-DD.
+            and Litres. Dates in YYYY-MM-DD. Only readings before the start date count. Use 28 or more for model comparison.
           </p>
-          <a href="example.csv" download>Example CSV</a
+          <a href="example.csv" download>Example CSV</a> · <a href="weekly.csv" download>Weekly pattern demo</a
           ><input
             type="file"
             aria-label="Daily usage file"
