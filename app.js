@@ -9,10 +9,14 @@ const p = {
   reserve: 12000,
   size: 6000,
   price: 900,
-  lead:0,limit:10,fee:0,growth: 0,
+  lead: 0,
+  limit: 10,
+  fee: 0,
+  growth: 0,
   outage: 0,
 };
-let historyRows=[],draftRows=[];
+let historyRows = [],
+  draftRows = [];
 let days = 30,
   result;
 const fields = {
@@ -22,14 +26,17 @@ const fields = {
   supply: "Daily inflow (L)",
   reserve: "Target reserve (L)",
   size: "Tanker load (L)",
-  price: "Price per trip (₹)",limit:"Max trips per day",lead:"Booking notice (days)",fee:"Fee per delivery day (₹)",
+  price: "Price per trip (₹)",
+  limit: "Max trips per day",
+  lead: "Booking notice (days)",
+  fee: "Fee per delivery day (₹)",
 };
 const scenario = { growth: "Demand change (%)", outage: "Days without inflow" };
 function inputs(target, labels) {
   $(target).innerHTML = Object.entries(labels)
     .map(
       ([k, v]) =>
-        `<label>${v}<input type="number" required min="${k === "growth" ? -90 : ["capacity", "size", "use"].includes(k) ? 1 : 0}" max="${k==="limit"?50:k==="lead"?90:k==="fee"?100000:k === "growth" ? 200 : k === "outage" ? 90 : k === "price" ? 100000 : 100000000}" id="${k}" value="${p[k]}"></label>`,
+        `<label>${v}<input type="number" required min="${k === "growth" ? -90 : ["capacity", "size", "use"].includes(k) ? 1 : 0}" max="${k === "limit" ? 50 : k === "lead" ? 90 : k === "fee" ? 100000 : k === "growth" ? 200 : k === "outage" ? 90 : k === "price" ? 100000 : 100000000}" id="${k}" value="${p[k]}"></label>`,
     )
     .join("");
 }
@@ -88,7 +95,8 @@ function compare() {
   const risk = (r) => r.rows.some((day) => day.gap || day.level < p.reserve);
   const delta = alt.cost - result.cost;
   out.textContent =
-    (alt.approx?"Approximate · ":"")+alt.total +
+    (alt.approx ? "Approximate · " : "") +
+    alt.total +
     " trips · " +
     rs(alt.cost) +
     " for " +
@@ -117,13 +125,40 @@ function filterRows() {
 }
 $("#only").onchange = draw;
 function draw() {
-const profile=demandProfile(historyRows,iso(start),days,p.use)
- p.series=profile.series
- result = forecast(p, days);
- $("#accuracy").textContent=profile.reason
- const totalUse=result.rows.reduce((sum,r)=>sum+r.use,0)
- const due=result.rows.find(r=>r.orderDay)
- $("#decision").textContent=(due?'Book by '+date(due.orderDay)+' for '+date(due.day)+'. ':'')+(result.approx?'Large search space. This schedule is approximate.':'')
+  const profile = demandProfile(historyRows, iso(start), days, p.use);
+  p.series = profile.series;
+  result = forecast(p, days);
+  $("#accuracy").textContent = profile.reason;
+  // Replay the booked schedule, without buying additional water.
+  let remaining = p.stock,
+    missed = 0,
+    firstRisk = null;
+  for (const r of result.rows) {
+    remaining =
+      Math.min(p.capacity, remaining + r.supply) +
+      r.trips * p.size -
+      Math.ceil((r.use * 11) / 10);
+    if (remaining < p.reserve && !firstRisk) firstRisk = r.day;
+    missed += Math.max(0, -remaining);
+    remaining = Math.max(0, remaining);
+  }
+  $("#stress").textContent =
+    "If demand rises another 10% with the same bookings, " +
+    (missed
+      ? num(missed) + " L would go unmet."
+      : firstRisk
+        ? "demand is covered but the reserve is at risk."
+        : "demand and reserve are covered.") +
+    (firstRisk
+      ? " First reserve breach on " + date(firstRisk, true) + "."
+      : "");
+  const totalUse = result.rows.reduce((sum, r) => sum + r.use, 0);
+  const due = result.rows.find((r) => r.orderDay);
+  $("#decision").textContent =
+    (due
+      ? "Book by " + date(due.orderDay) + " for " + date(due.day) + ". "
+      : "") +
+    (result.approx ? "Large search space. This schedule is approximate." : "");
   compare();
   const { rows, total, cost, empty, demand, short } = result,
     first = rows.find((r) => r.trips),
@@ -155,7 +190,7 @@ const profile=demandProfile(historyRows,iso(start),days,p.use)
   $("#action").textContent = short
     ? "Shortfall of " +
       num(short) +
-      " L even with deliveries. Review storage and demand."
+      " L in this plan. Review storage and demand."
     : low.length
       ? "Reserve at risk from " +
         date(low[0].day) +
@@ -185,7 +220,9 @@ const profile=demandProfile(historyRows,iso(start),days,p.use)
     num(p.size) +
     " L at " +
     rs(p.price) +
-    " per trip plus "+rs(p.fee)+" per delivery day. " +
+    " per trip plus " +
+    rs(p.fee) +
+    " per delivery day. " +
     days +
     " days from " +
     date(1, true) +
@@ -194,7 +231,12 @@ const profile=demandProfile(historyRows,iso(start),days,p.use)
     .map(
       (r) =>
         "<tr><td>" +
-        date(r.day) + "</td><td>"+(r.orderDay?date(r.orderDay):"—")+"</td><td>"+num(r.use)+" L"+
+        date(r.day) +
+        "</td><td>" +
+        (r.orderDay ? date(r.orderDay) : "—") +
+        "</td><td>" +
+        num(r.use) +
+        " L" +
         "</td><td>" +
         r.trips +
         "</td><td>" +
@@ -224,12 +266,17 @@ const profile=demandProfile(historyRows,iso(start),days,p.use)
     num(p.supply) +
     " L after " +
     p.outage +
-    " outage days, then full loads and daily demand averaging " +num(Math.round(totalUse/days)) +
+    " outage days, then full loads and daily demand averaging " +
+    num(Math.round(totalUse / days)) +
     " L (" +
     p.growth +
     "% adjustment). Target closing reserve is " +
     num(p.reserve) +
-    " L. Up to "+p.limit+" trips/day with "+p.lead+" days’ notice. We minimise unmet litres, then cumulative reserve deficits, then cost. No orders are placed.";
+    " L. Up to " +
+    p.limit +
+    " trips/day with " +
+    p.lead +
+    " days’ notice. We minimise unmet litres, then cumulative reserve deficits, then cost. No orders are placed.";
 }
 $("#period").onclick = (e) => {
   if (e.target.tagName === "BUTTON") {
@@ -257,9 +304,16 @@ $("#reset").onclick = () => {
   draw();
 };
 $("#edit").onclick = () => {
-  draftRows=historyRows;inputs("#fields", fields);
- $("#use").oninput=()=>{draftRows=[];$("#source").textContent="Manual estimate selected."}
- $("#source").textContent=draftRows.length?draftRows.length+" readings active. Edit daily use to switch to manual.":""
+  draftRows = historyRows;
+  inputs("#fields", fields);
+  $("#use").oninput = () => {
+    draftRows = [];
+    $("#source").textContent = "Manual estimate selected.";
+    $("#message").textContent = "";
+  };
+  $("#source").textContent = draftRows.length
+    ? draftRows.length + " readings active. Edit daily use to switch to manual."
+    : "";
   $("#start").value = iso(start);
   $("#site").value = $("#label").textContent;
   $("#message").textContent = "";
@@ -273,9 +327,12 @@ $("form").onsubmit = (e) => {
   for (const k of ["stock", "reserve", "size"])
     if (+$("#" + k).value > +$("#capacity").value)
       return alert(fields[k] + " exceeds capacity.");
-if(draftRows.length && !draftRows.some(r=>r.date<$("#start").value))return alert("Choose a start date after the earliest reading, or enter manual daily use.")
- historyRows=draftRows;
- start = new Date($("#start").value + "T12:00:00");
+  if (draftRows.length && !draftRows.some((r) => r.date < $("#start").value))
+    return alert(
+      "Choose a start date after the earliest reading, or enter manual daily use.",
+    );
+  historyRows = draftRows;
+  start = new Date($("#start").value + "T12:00:00");
   for (const k in fields) p[k] = +$("#" + k).value;
   $("#label").textContent = $("#site").value;
   $("dialog").close();
@@ -313,7 +370,9 @@ $("#export").onclick = () => {
                 r.dailyCost,
                 r.level,
                 r.gap,
-                r.base,r.orderDay?date(r.orderDay,true):"",Math.max(0,p.reserve-r.level),
+                r.base,
+                r.orderDay ? date(r.orderDay, true) : "",
+                Math.max(0, p.reserve - r.level),
               ].join(","),
             )
             .join("\n"),

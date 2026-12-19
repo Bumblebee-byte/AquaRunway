@@ -344,7 +344,58 @@ dialog .primary {
     flex-wrap: wrap;
   }
 }
+#decision {
+  display: block;
+  font-weight: 600;
+  color: #07549e;
+}
+.tools,
+.snapshot {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.snapshot {
+  border-top: 1px solid #e2e5ea;
+  padding: 14px 0;
+}
+.snapshot span {
+  flex: 1 1 190px;
+  overflow-wrap: anywhere;
+}
+#portfolio h3 {
+  font-size: 16px;
+  margin: 12px 0;
+}
+#sites input[hidden],
+#feedback:empty,
+#source:empty {
+  display: none;
+}
+#source:not(:empty) {
+  margin: 10px 0;
+}
+.scroll table {
+  min-width: 520px;
+}
+@media (max-width: 640px) {
+  .scroll td:first-child,
+  .scroll th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 1;
+  }
+  .scroll th:first-child {
+    z-index: 2;
+  }
+}
 @media print {
+  .scroll table {
+    min-width: 0;
+  }
+
   nav,
   button,
   #period,

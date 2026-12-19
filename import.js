@@ -54,7 +54,11 @@ function usage(rows) {
     median = sorted[Math.floor(values.length / 2)];
   const average = Math.round(values.reduce((s, v) => s + v, 0) / values.length);
   if (!average) throw Error();
-  return { readings:[...dates].map((date,i)=>({date,value:values[i]})),average, spikes: values.filter((v) => v > 1.5 * median).length };
+  return {
+    readings: [...dates].map((date, i) => ({ date, value: values[i] })),
+    average,
+    spikes: values.filter((v) => v > 1.5 * median).length,
+  };
 }
 $("#file").onchange = async (e) => {
   const file = e.target.files[0];
@@ -70,7 +74,10 @@ $("#file").onchange = async (e) => {
             row.split(",").map((v) => v.trim().replace(/^"|"$/g, "")),
           );
     if (e.target.files[0] !== file) return;
-    const { average, spikes,readings } = usage(rows);draftRows=readings;$("#source").textContent=readings.length+" readings loaded. Edit daily use to switch to manual."
+    const { average, spikes, readings } = usage(rows);
+    draftRows = readings;
+    $("#source").textContent =
+      readings.length + " readings loaded. Edit daily use to switch to manual.";
     $("#use").value = average;
     $("#message").textContent =
       rows.length +

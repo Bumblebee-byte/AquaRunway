@@ -17,3 +17,10 @@ These are design reviews, not interviews, government endorsement or field valida
 ## Acceptance checks
 
 Checked forecast invariants across 27 combinations over 90 days, browser widths 320–1280, CSV and synthetic Excel worksheet import, scenario reset, shortage, year boundary export, filtered rows and PDF generation. Real-world testing still needs a site's daily logs, actual supplier limits and observations of intraday usage.
+
+## Forecast and planning upgrade
+
+- Decision makers can compare separate site budgets over identical dates, see forecast selection error, and check whether planned bookings can withstand 10% extra demand.
+- Residents can see unmet litres separately from reserve breaches. This remains a site estimate, not a household distribution guarantee.
+- Operators can enforce advance notice and trip limits, see booking dates, and export a complete editable plan for offline handover.
+- The optimiser matched full enumeration in 105 five-day cases. Synthetic weekday data tested model selection without future readings. Chrome tested saving, reloading, malformed input and multiple sites. Further validation requires real consumption and delivery logs.

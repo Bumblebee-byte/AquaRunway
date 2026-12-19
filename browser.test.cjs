@@ -78,6 +78,48 @@ const { chromium } = require("playwright-core"),
     assert.match(await page.innerText("#note"), /No deliveries/);
     await page.pdf();
     assert.equal(await page.isChecked("#only"), true);
+    await page.click("#edit");
+    await page.fill("#site", "Test station");
+    await page.fill("#capacity", "120000");
+    await page.fill("#limit", "4");
+    await page.fill("#size", "8000");
+    await page.fill("#lead", "2");
+    await page.setInputFiles("#file", "weekly.csv");
+    await page.waitForFunction(() =>
+      document.querySelector("#source").textContent.includes("56"),
+    );
+    await page.click("form .primary");
+    assert.match(await page.innerText("#accuracy"), /Weekday pattern/);
+    await page.click("#siteLink");
+    const [snapshot] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#save"),
+    ]);
+    await page.reload();
+    await page.click("#siteLink");
+    await page.setInputFiles("#plans", await snapshot.path());
+    await page.click(".snapshot button");
+    assert.equal(await page.innerText("#label"), "Test station");
+    assert.match(await page.innerText("#accuracy"), /Weekday pattern/);
+    await page.setInputFiles("#plans", {
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await page.waitForFunction(() =>
+      document.querySelector("#feedback").textContent.includes("1 skipped"),
+    );
+    await page.click("#edit");
+    await page.fill("#site", "Station two");
+    await page.click("form .primary");
+    await page.click("#pin");
+    assert.equal(await page.locator(".snapshot").count(), 2);
+    assert.equal(await page.locator("#portfolio h3").count(), 1);
+    await page.setViewportSize({ width: 360, height: 740 });
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    console.log(
+      "PASS weekly forecast, plan restore, invalid file rejection, site comparison",
+    );
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -20,6 +20,7 @@
         >
         <nav>
           <a href="#overview">Overview</a><a href="#plan">Deliveries</a
+          ><a href="#sites" id="siteLink">Sites</a
           ><button id="print">Print report</button>
         </nav>
       </div>
@@ -38,7 +39,8 @@
         <div>
           <small>Without tanker deliveries</small>
           <h2 id="run"></h2>
-          <p id="action"></p><small id="decision"></small>
+          <p id="action"></p>
+          <small id="decision"></small>
           <button class="link" id="schedule">View delivery plan →</button>
         </div>
       </section>
@@ -67,6 +69,7 @@
         <summary>Compare a supplier quote</summary>
         <div class="fields" id="quote"></div>
         <p id="difference"></p>
+        <small>Uses the same daily fee, trip cap and booking notice.</small>
       </details>
       <div class="line" id="plan">
         <h2>Delivery plan</h2>
@@ -82,7 +85,9 @@
           <table>
             <thead>
               <tr>
-                <th>Delivery date</th><th>Book by</th><th>Demand</th>
+                <th>Date</th>
+                <th>Book by</th>
+                <th>Demand</th>
                 <th>Trips</th>
                 <th>Closing stock</th>
                 <th>Risk</th>
@@ -95,7 +100,24 @@
       </section>
       <details open id="about">
         <summary>How we estimate</summary>
-        <p id="accuracy"></p><p id="method"></p>
+        <p id="accuracy"></p>
+        <p id="stress"></p>
+        <p id="method"></p>
+      </details>
+      <details id="sites">
+        <summary>Saved plans &amp; site comparison</summary>
+        <p>
+          Keep a snapshot before editing another site. Download a copy to reopen
+          later. Files include imported readings.
+        </p>
+        <div class="tools">
+          <button id="pin" class="primary">Keep current plan</button
+          ><button id="save" class="link">Download plan</button
+          ><button id="load" class="link">Open plan files</button
+          ><input type="file" multiple hidden id="plans" accept=".json" />
+        </div>
+        <p id="feedback" role="status"></p>
+        <div id="portfolio"></div>
       </details>
       <footer>
         AquaRunway · Estimates only. Changes stay in this tab until refresh.
@@ -115,14 +137,17 @@
             max="9998-12-31"
             id="start" /></label
         ><label>Site name<input id="site" required maxlength="60" /></label>
-        <p id="source"></p><div id="fields" class="fields"></div>
+        <p id="source"></p>
+        <div id="fields" class="fields"></div>
         <details>
           <summary>Import daily usage</summary>
           <p>
             CSV or Excel (.xlsx), first sheet. Use two columns with headers Date
-            and Litres. Dates in YYYY-MM-DD. Only readings before the start date count. Use 28 or more for model comparison.
+            and Litres. Dates in YYYY-MM-DD. Only readings before the start date
+            count. Use 28 or more for model comparison.
           </p>
-          <a href="example.csv" download>Example CSV</a> · <a href="weekly.csv" download>Weekly pattern demo</a
+          <a href="example.csv" download>Example CSV</a> ·
+          <a href="weekly.csv" download>Weekly pattern demo</a
           ><input
             type="file"
             aria-label="Daily usage file"
@@ -138,5 +163,6 @@
     <script src="model.js"></script>
     <script src="app.js"></script>
     <script src="import.js"></script>
+    <script src="sites.js"></script>
   </body>
 </html>
