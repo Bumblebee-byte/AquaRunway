@@ -1,5 +1,7 @@
 # AquaRunway
 
+[Launch AquaRunway](https://aquarunway.vercel.app) · [Planning assumptions](#what-the-model-means)
+
 Open **index.html** in a modern browser. No installation, server, account or hardware is needed. All computation runs locally. Refresh resets the sample. Download your plan before closing.
 
 ## Plan a delivery
